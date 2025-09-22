@@ -103,7 +103,7 @@ maven_install(
     strict_visibility = True,
 )
 
-load("@maven//:defs.bzl", "pinned_maven_install")
+load("@maven_closure_templates//:defs.bzl", "pinned_maven_install")
 
 pinned_maven_install()
 
@@ -166,7 +166,7 @@ jvm_maven_import_external(
     artifact_sha256 = "3f3b7edfaf7fbbd88642f7bd5b09487b8dcf2b9e5f3a19f1eb7b3e53f20f14ba",
     default_visibility = [
         "@com_google_auto_value_auto_value//:__pkg__",
-        "@maven//:__pkg__",
+        "@maven_closure_templates//:__pkg__",
     ],
     neverlink = True,
     server_urls = SERVER_URLS,

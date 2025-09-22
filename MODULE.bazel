@@ -10,9 +10,7 @@ module(
 bazel_dep(name = "rules_java", version = "8.15.2")
 bazel_dep(name = "rules_jvm_external", version = "6.8")
 bazel_dep(name = "rules_proto", version = "7.1.0")
-
 bazel_dep(name = "protobuf", version = "32.1", repo_name = "com_google_protobuf")
-# bazel_dep(name = "protobuf", version = "25.6", repo_name = "com_google_protobuf")
 
 # -----------------------------------------------------------------
 # jvm maven deps
@@ -100,7 +98,9 @@ jvm_import_external(
 maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
 
 maven.install(
-    known_contributing_modules = ["com_google_closure_templates", "protobuf"],
+    # NOTE: avoid the use of `@maven` given this module is intended to be used
+    # as a dependency, and should not pollute the `@maven` namespace.
+    name = "maven_closure_templates",
     artifacts = [
         "args4j:args4j:2.33",
         "com.google.code.findbugs:jsr305:3.0.2",
@@ -125,28 +125,32 @@ maven.install(
         "org.ow2.asm:asm-util:9.5",
         "com.google.jsinterop:jsinterop-annotations:2.1.0",
     ],
-    lock_file = "//:maven_install.json",
+    lock_file = "//:maven_closure_templates_install.json",
 )
 
 maven.artifact(
+    name = "maven_closure_templates",
     group = "com.google.guava",
     artifact = "guava-testlib",
     version = "33.0.0-jre",
     testonly = True,
 )
 maven.artifact(
+    name = "maven_closure_templates",
     group = "com.google.truth",
     artifact = "truth",
     version = "1.4.0",
     testonly = True,
 )
 maven.artifact(
+    name = "maven_closure_templates",
     group = "com.google.truth.extensions",
     artifact = "truth-java8-extension",
     version = "1.4.0",
     testonly = True,
 )
 maven.artifact(
+    name = "maven_closure_templates",
     group = "junit",
     artifact = "junit",
     version = "4.13.2",
@@ -154,20 +158,24 @@ maven.artifact(
 )
 
 maven.override(
+    name = "maven_closure_templates",
     coordinates = "com.google.auto.value:auto-value",
     target = "@com_google_auto_value_auto_value",
 )
 maven.override(
+    name = "maven_closure_templates",
     coordinates = "com.google.auto.value:auto-value-annotations",
     target = "@com_google_auto_value_auto_value_annotations//jar",
 )
 maven.override(
+    name = "maven_closure_templates",
     coordinates = "com.google.protobuf:protobuf-java",
     target = "@com_google_protobuf//:protobuf_java",
 )
 maven.override(
+    name = "maven_closure_templates",
     coordinates = "com.google.common.html.types:types",
     target = "//third_party/google/safe-html-types/java/com/google/common/html/types",
 )
 
-use_repo(maven, "maven")
+use_repo(maven, "maven_closure_templates")
