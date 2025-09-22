@@ -100,7 +100,7 @@ jvm_import_external(
 maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
 
 maven.install(
-    known_contributing_modules = ["google_closure_templates", "protobuf"],
+    known_contributing_modules = ["com_google_closure_templates", "protobuf"],
     artifacts = [
         "args4j:args4j:2.33",
         "com.google.code.findbugs:jsr305:3.0.2",
@@ -123,6 +123,7 @@ maven.install(
         "org.ow2.asm:asm-commons:9.5",
         "org.ow2.asm:asm-tree:9.5",
         "org.ow2.asm:asm-util:9.5",
+        "com.google.jsinterop:jsinterop-annotations:2.1.0",
     ],
     lock_file = "//:maven_install.json",
 )
@@ -163,6 +164,10 @@ maven.override(
 maven.override(
     coordinates = "com.google.protobuf:protobuf-java",
     target = "@com_google_protobuf//:protobuf_java",
+)
+maven.override(
+    coordinates = "com.google.common.html.types:types",
+    target = "//third_party/google/safe-html-types/java/com/google/common/html/types",
 )
 
 use_repo(maven, "maven")
