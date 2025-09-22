@@ -48,5 +48,8 @@ java_library(
 )
 
 java_individual_tests(
+    tags = [
+        "manual",  # remove manual tag once resource_strip_prefix is fixed
+    ],
     deps = [":tests"],
 )
