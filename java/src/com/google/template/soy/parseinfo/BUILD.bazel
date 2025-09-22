@@ -49,6 +49,7 @@ java_library(
     deps = [
         "//java/src/com/google/template/soy/data:template",
         "@com_google_auto_value_auto_value",
+        "@com_google_auto_value_auto_value_annotations//jar",
         "@maven//:com_google_errorprone_error_prone_annotations",
     ],
 )

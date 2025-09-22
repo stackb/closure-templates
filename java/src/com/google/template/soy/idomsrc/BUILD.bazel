@@ -28,6 +28,7 @@ java_library(
         "//java/src/com/google/template/soy/base/internal",
         "//java/src/com/google/template/soy/jssrc",
         "@com_google_auto_value_auto_value",
+        "@com_google_auto_value_auto_value_annotations//jar",
     ],
 )
 

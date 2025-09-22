@@ -1,5 +1,5 @@
 module(
-    name = "google_closure_templates",
+    name = "com_google_closure_templates",
     version = "1.0.0",
 )
 
@@ -10,7 +10,9 @@ module(
 bazel_dep(name = "rules_java", version = "8.15.2")
 bazel_dep(name = "rules_jvm_external", version = "6.8")
 bazel_dep(name = "rules_proto", version = "7.1.0")
+
 bazel_dep(name = "protobuf", version = "32.1", repo_name = "com_google_protobuf")
+# bazel_dep(name = "protobuf", version = "25.6", repo_name = "com_google_protobuf")
 
 # -----------------------------------------------------------------
 # jvm maven deps
@@ -78,9 +80,7 @@ java_library(
 
 jvm_import_external(
     name = "com_google_auto_value_auto_value_annotations",
-    tags = [
-        "maven_coordinates=com.google.auto.value:auto-value-annotations:1.10.2",
-    ],
+    tags = ["maven_coordinates=com.google.auto.value:auto-value-annotations:1.10.2"],
     rule_name = "java_import",
     artifact_urls = [
         "https://mirror.bazel.build/repo1.maven.org/maven2/com/google/auto/value/auto-value-annotations/1.10.2/auto-value-annotations-1.10.2.jar",
@@ -158,7 +158,7 @@ maven.override(
 )
 maven.override(
     coordinates = "com.google.auto.value:auto-value-annotations",
-    target = "@com_google_auto_value_auto_value_annotations",
+    target = "@com_google_auto_value_auto_value_annotations//jar",
 )
 maven.override(
     coordinates = "com.google.protobuf:protobuf-java",
