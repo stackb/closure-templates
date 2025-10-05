@@ -21,7 +21,7 @@
 goog.module('soy.map');
 goog.module.declareLegacyNamespace();
 
-const {Message} = goog.require('jspb');
+const {Message} = goog.require('jspb.Message');
 /**
  * Required to fix declareLegacyNamespace, since soy is also
  * declareLegacyNamespace.

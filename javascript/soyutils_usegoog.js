@@ -28,6 +28,7 @@ goog.module('soy');
 goog.module.declareLegacyNamespace();
 
 const BidiFormatter = goog.require('goog.i18n.BidiFormatter');
+const SafeHtmlGoog = goog.require('goog.html.SafeHtml');
 const asserts = goog.require('goog.asserts');
 const bidi = goog.require('goog.i18n.bidi');
 const googArray = goog.require('goog.array');
@@ -39,9 +40,12 @@ const {Message} = goog.requireType('jspb');
 const {SafeHtml, SafeScript, SafeStyleSheet, TrustedResourceUrl, isUrl, unwrapHtml, unwrapResourceUrl, unwrapScript, unwrapStyleSheet, unwrapUrl} = goog.require('google3.third_party.javascript.safevalues.index');
 const {SanitizedContent, SanitizedContentKind, SanitizedCss, SanitizedHtml, SanitizedHtmlAttribute, SanitizedJs, SanitizedTrustedResourceUri, SanitizedUri} = goog.require('goog.soy.data');
 const {compareBigInt} = goog.require('google3.javascript.common.bigint.index');
-const {defaultImmutableInstance} = goog.require('jspb.immutable_message');
+// const {defaultImmutableInstance} = goog.require('jspb.immutable_message'); // not open-source
 const {htmlSafeByReview} = goog.require('google3.third_party.javascript.safevalues.restricted.reviewed');
 const {isReadonly} = goog.require('google3.javascript.apps.jspb.types.is_readonly');
+
+// gbitint is not open-source?  shimmed by javascript/gbigint_shim.js
+const { gbigint } = goog.require('soy.types.gbigint');
 
 // -----------------------------------------------------------------------------
 // soydata: Defines typed strings, e.g. an HTML string `"a<b>c"` is
@@ -109,7 +113,7 @@ const createSanitizedHtml = function(value) {
     return VERY_UNSAFE.ordainSanitizedHtml(unwrapHtml(value).toString());
   }
   return VERY_UNSAFE.ordainSanitizedHtml(
-      $$escapeHtmlHelper(String(value)), getContentDir(value));
+    $$escapeHtmlHelper(String(value)), getContentDir(value));
 };
 
 
@@ -246,7 +250,7 @@ VERY_UNSAFE.ordainSanitizedHtml = $$makeSanitizedContentFactory_(SanitizedHtml);
  *     to Soy not to escape when printed as Javascript source.
  */
 VERY_UNSAFE.ordainSanitizedJs =
-    $$makeSanitizedContentFactoryWithDefaultDirOnly_(SanitizedJs);
+  $$makeSanitizedContentFactoryWithDefaultDirOnly_(SanitizedJs);
 
 
 /**
@@ -264,7 +268,7 @@ VERY_UNSAFE.ordainSanitizedJs =
  *     indicates to Soy not to escape or filter when printed in URI context.
  */
 VERY_UNSAFE.ordainSanitizedUri =
-    $$makeSanitizedContentFactoryWithDefaultDirOnly_(SanitizedUri);
+  $$makeSanitizedContentFactoryWithDefaultDirOnly_(SanitizedUri);
 
 
 /**
@@ -281,8 +285,8 @@ VERY_UNSAFE.ordainSanitizedUri =
  *     TrustedResourceUri context.
  */
 VERY_UNSAFE.ordainSanitizedTrustedResourceUri =
-    $$makeSanitizedContentFactoryWithDefaultDirOnly_(
-        SanitizedTrustedResourceUri);
+  $$makeSanitizedContentFactoryWithDefaultDirOnly_(
+    SanitizedTrustedResourceUri);
 
 
 /**
@@ -295,7 +299,7 @@ VERY_UNSAFE.ordainSanitizedTrustedResourceUri =
  *     that indicates to Soy not to escape when printed as an HTML attribute.
  */
 VERY_UNSAFE.ordainSanitizedHtmlAttribute =
-    $$makeSanitizedContentFactoryWithDefaultDirOnly_(SanitizedHtmlAttribute);
+  $$makeSanitizedContentFactoryWithDefaultDirOnly_(SanitizedHtmlAttribute);
 
 
 /**
@@ -307,7 +311,7 @@ VERY_UNSAFE.ordainSanitizedHtmlAttribute =
  *     Soy there is no need to escape or filter when printed in CSS context.
  */
 VERY_UNSAFE.ordainSanitizedCss =
-    $$makeSanitizedContentFactoryWithDefaultDirOnly_(SanitizedCss);
+  $$makeSanitizedContentFactoryWithDefaultDirOnly_(SanitizedCss);
 
 // Utilities related to defining and stubbing soy templates
 
@@ -440,9 +444,9 @@ const $$equals = function(valueOne, valueTwo) {
   // the same to be considered structurally equal. Beware, as this is a
   // very expensive function.
   if ((valueOne && valueTwo) &&
-      (valueOne.isInvokableFn && valueTwo.isInvokableFn)) {
+    (valueOne.isInvokableFn && valueTwo.isInvokableFn)) {
     if ((/** @type {?} */ (valueOne)).contentKind !==
-        (/** @type {?} */ (valueTwo)).contentKind) {
+      (/** @type {?} */ (valueTwo)).contentKind) {
       return false;
     } else {
       return valueOne.toString() === valueTwo.toString();
@@ -451,7 +455,7 @@ const $$equals = function(valueOne, valueTwo) {
 
   // Likewise for sanitized content.
   if (valueOne instanceof SanitizedContent &&
-      valueTwo instanceof SanitizedContent) {
+    valueTwo instanceof SanitizedContent) {
     if (valueOne.contentKind != valueTwo.contentKind) {
       return false;
     } else {
@@ -528,8 +532,8 @@ const $$coerceToBoolean = function(arg) {
  */
 const $$isIterable = function(it) {
   return it != null && typeof it === 'object' &&  // omit string
-      typeof it[Symbol.iterator] === 'function' &&
-      !(it instanceof Map);  // omit map
+    typeof it[Symbol.iterator] === 'function' &&
+    !(it instanceof Map);  // omit map
 };
 
 
@@ -650,7 +654,7 @@ const $$makeEmptyTemplateFn = function(delTemplateId) {
  * @param {!Function} delFn The implementation function.
  */
 const $$registerDelegateFn = function(
-    delTemplateId, delTemplateVariant, delPriority, delFn) {
+  delTemplateId, delTemplateVariant, delPriority, delFn) {
   const mapKey = 'key_' + delTemplateId + ':' + delTemplateVariant;
   const currPriority = DELEGATE_REGISTRY_PRIORITIES_[mapKey];
   if (currPriority === undefined || delPriority > currPriority) {
@@ -661,13 +665,13 @@ const $$registerDelegateFn = function(
     if (delFn === DELEGATE_REGISTRY_FUNCTIONS_[mapKey]) {
       // Re-registering same function: error.
       throw Error(
-          'The delegate has already been registered ("' +
-          delTemplateId + ':' + delTemplateVariant + '").');
+        'The delegate has already been registered ("' +
+        delTemplateId + ':' + delTemplateVariant + '").');
     } else {
       // Registering same-priority function: error.
       throw Error(
-          'Encountered two active delegates with the same priority ("' +
-          delTemplateId + ':' + delTemplateVariant + '").');
+        'Encountered two active delegates with the same priority ("' +
+        delTemplateId + ':' + delTemplateVariant + '").');
     }
   } else {
     // Registering lower-priority function: do nothing.
@@ -690,7 +694,7 @@ const $$registerDelegateFn = function(
  */
 const $$getDelegateFn = function(delTemplateId, delTemplateVariant) {
   let delFn =
-      DELEGATE_REGISTRY_FUNCTIONS_['key_' + delTemplateId + ':' + (delTemplateVariant || '')];
+    DELEGATE_REGISTRY_FUNCTIONS_['key_' + delTemplateId + ':' + (delTemplateVariant || '')];
   if (!delFn && delTemplateVariant !== '') {
     // Fallback to empty variant.
     delFn = DELEGATE_REGISTRY_FUNCTIONS_['key_' + delTemplateId + ':'];
@@ -760,7 +764,7 @@ const $$cleanHtml = function(value, safeTags) {
     tagWhitelist = $$SAFE_TAG_WHITELIST_;
   }
   return VERY_UNSAFE.ordainSanitizedHtml(
-      $$stripHtmlTags(value, tagWhitelist), getContentDir(value));
+    $$stripHtmlTags(value, tagWhitelist), getContentDir(value));
 };
 
 
@@ -792,7 +796,7 @@ const $$htmlToText = function(value) {
   let removingUntil = '';
   const preserveWhitespaceStack = [];
   const tagRe =
-      /<(?:!--.*?--|(?:!|(\/?[a-z][\w:-]*))((?:[^>'"]|"[^"]*"|'[^']*')*))>|$/gi;
+    /<(?:!--.*?--|(?:!|(\/?[a-z][\w:-]*))((?:[^>'"]|"[^"]*"|'[^']*')*))>|$/gi;
   for (let match; match = tagRe.exec(html);) {
     const tag = match[1];
     const attrs = match[2];
@@ -803,7 +807,7 @@ const $$htmlToText = function(value) {
       chunk = googString.unescapeEntities(chunk);
 
       let preserveWhitespace =
-          $$shouldPreserveWhitespace_(preserveWhitespaceStack);
+        $$shouldPreserveWhitespace_(preserveWhitespaceStack);
       if (!preserveWhitespace) {
         // We are not inside <pre>, normalize spaces.
         chunk = chunk.replace(/[ \t\r\n]+/g, ' ');
@@ -832,7 +836,7 @@ const $$htmlToText = function(value) {
 
         if (!$$HTML5_VOID_ELEMENTS_.test('<' + lowerCaseTag + '>')) {
           $$updatePreserveWhitespaceStack(
-              preserveWhitespaceStack, lowerCaseTag, attrs);
+            preserveWhitespaceStack, lowerCaseTag, attrs);
         }
       }
     } else if (removingUntil === lowerCaseTag) {
@@ -889,7 +893,7 @@ const $$shouldPreserveWhitespace_ = function(preserveWhitespaceStack) {
  */
 const $$getStylePreservesWhitespace_ = function(style) {
   const styleRe =
-      /[\t\n\r ]*([^:;\t\n\r ]*)[\t\n\r ]*:[\t\n\r ]*([^:;\t\n\r ]*)[\t\n\r ]*(?:;|$)/g;
+    /[\t\n\r ]*([^:;\t\n\r ]*)[\t\n\r ]*:[\t\n\r ]*([^:;\t\n\r ]*)[\t\n\r ]*(?:;|$)/g;
   for (let styleMatch; styleMatch = styleRe.exec(style);) {
     const styleAttribute = styleMatch[1];
     if (/^white-space$/i.test(styleAttribute)) {
@@ -950,30 +954,30 @@ const $$getAttributesPreserveWhitespace_ = function(attrs) {
  * @param {string} attrs the attributes for the current tag
  */
 const $$updatePreserveWhitespaceStack = function(
-    preserveWhitespaceStack, lowerCaseTag, attrs) {
+  preserveWhitespaceStack, lowerCaseTag, attrs) {
   if (lowerCaseTag.charAt(0) === '/') {
     const closedTag = lowerCaseTag.substring(1);
     // Pop tags until we pop one that matches the tag that's being closed. This
     // means we're effectively automatically closing tags that aren't closed.
     while (preserveWhitespaceStack.length > 0 &&
-           preserveWhitespaceStack.pop().tag !== closedTag) {
+      preserveWhitespaceStack.pop().tag !== closedTag) {
     }
   } else if (/^pre$/.test(lowerCaseTag)) {
     preserveWhitespaceStack.push(
-        new TagPreservesWhitespace(lowerCaseTag, true));
+      new TagPreservesWhitespace(lowerCaseTag, true));
   } else {
     let preserveWhitespace = $$getAttributesPreserveWhitespace_(attrs);
     if (preserveWhitespace == null) {
       preserveWhitespace = $$shouldPreserveWhitespace_(preserveWhitespaceStack);
     }
     preserveWhitespaceStack.push(
-        new TagPreservesWhitespace(lowerCaseTag, preserveWhitespace));
+      new TagPreservesWhitespace(lowerCaseTag, preserveWhitespace));
   }
 };
 
 /** @const */
 const BLOCK_TAGS_RE_ =
-    /^\/?(address|blockquote|dd|div|dl|dt|h[1-6]|hr|li|ol|p|pre|table|tr|ul)$/;
+  /^\/?(address|blockquote|dd|div|dl|dt|h[1-6]|hr|li|ol|p|pre|table|tr|ul)$/;
 // LINT.ThenChange(
 //     ../../../third_party/java_src/soy/java/com/google/template/soy/basicfunctions/HtmlToText.java,
 //     ../../../third_party/java_src/soy/python/runtime/sanitize.py:htmlToText)
@@ -1026,8 +1030,8 @@ const $$escapeHtmlRcdata = function(value) {
  * @const {!RegExp}
  */
 const $$HTML5_VOID_ELEMENTS_ = new RegExp(
-    '^<(?:area|base|br|col|command|embed|hr|img|input' +
-    '|keygen|link|meta|param|source|track|wbr)\\b');
+  '^<(?:area|base|br|col|command|embed|hr|img|input' +
+  '|keygen|link|meta|param|source|track|wbr)\\b');
 
 
 /**
@@ -1047,11 +1051,11 @@ const $$stripHtmlTags = function(value, tagWhitelist) {
   if (!tagWhitelist) {
     // If we have no white-list, then use a fast track which elides all tags.
     return $$replaceHtmlTags_(String(value), (match, tag) => '')
-        // This is just paranoia since callers should normalize the result
-        // anyway, but if they didn't, it would be necessary to ensure that
-        // after the first replace non-tag uses of < do not recombine into
-        // tags as in "<<foo>script>alert(1337)</<foo>script>".
-        .replace($$LT_REGEX_, '&lt;');
+      // This is just paranoia since callers should normalize the result
+      // anyway, but if they didn't, it would be necessary to ensure that
+      // after the first replace non-tag uses of < do not recombine into
+      // tags as in "<<foo>script>alert(1337)</<foo>script>".
+      .replace($$LT_REGEX_, '&lt;');
   }
 
   // Escapes '[' so that we can use [123] below to mark places where tags
@@ -1144,8 +1148,8 @@ const hasNativeY = RegExp.prototype.hasOwnProperty('sticky');
  * @type {!RegExp}
  */
 const $$HTML_TAG_FIRST_TOKEN_ = new RegExp(
-    (hasNativeY ? '' : '^') + '(?:!|\/?([a-zA-Z][a-zA-Z0-9:-]*))',
-    hasNativeY ? 'gy' : 'g');
+  (hasNativeY ? '' : '^') + '(?:!|\/?([a-zA-Z][a-zA-Z0-9:-]*))',
+  hasNativeY ? 'gy' : 'g');
 
 /**
  * Replaces all matches of an HTML tag (matching Java's HTML_TAG_CONTENT
@@ -1283,9 +1287,9 @@ const $$embedCssIntoHtml_ = function(css, stringMode) {
   const htmlEscaped = css.replace(/<\//g, '<\\/').replace(/\]\]>/g, ']]\\>');
   if (stringMode) {
     return htmlEscaped.replace(/{/g, ' \\{')
-        .replace(/}/g, ' \\}')
-        .replace(/\/\*/g, '/ *')
-        .replace(/\\$/, '\\ ');
+      .replace(/}/g, ' \\}')
+      .replace(/\/\*/g, '/ *')
+      .replace(/\\$/, '\\ ');
   }
   return htmlEscaped;
 };
@@ -1316,8 +1320,8 @@ const $$balanceTags_ = function(tags) {
         open.length = openTagIndex;
       }
     } else if (
-        tag == '<li>' && open.lastIndexOf('</ol>') < 0 &&
-        open.lastIndexOf('</ul>') < 0) {
+      tag == '<li>' && open.lastIndexOf('</ol>') < 0 &&
+      open.lastIndexOf('</ul>') < 0) {
       // Drop <li> if it isn't nested in a parent <ol> or <ul>.
       tags[i] = '';
     } else if (!$$HTML5_VOID_ELEMENTS_.test(tag)) {
@@ -1398,29 +1402,29 @@ const $$filterHtmlScriptPhrasingData = function(value) {
    * @return {boolean}
    */
   const matchPrefixIgnoreCasePastEnd =
-      (/** string */ needle, /** string */ haystack, /** number */ offset) => {
-        asserts.assert(
-            offset >= 0 && offset < haystack.length,
-            'offset must point at a valid character of haystack');
-        asserts.assert(
-            needle === $$strToAsciiLowerCase(needle),
-            'needle must be lowercase');
-        const charsLeft = haystack.length - offset;
-        const charsToScan = Math.min(charsLeft, needle.length);
-        for (let i = 0; i < charsToScan; i++) {
-          if (needle[i] !== $$charToAsciiLowerCase_(haystack[offset + i])) {
-            return false;
-          }
+    (/** string */ needle, /** string */ haystack, /** number */ offset) => {
+      asserts.assert(
+        offset >= 0 && offset < haystack.length,
+        'offset must point at a valid character of haystack');
+      asserts.assert(
+        needle === $$strToAsciiLowerCase(needle),
+        'needle must be lowercase');
+      const charsLeft = haystack.length - offset;
+      const charsToScan = Math.min(charsLeft, needle.length);
+      for (let i = 0; i < charsToScan; i++) {
+        if (needle[i] !== $$charToAsciiLowerCase_(haystack[offset + i])) {
+          return false;
         }
-        return true;
-      };
+      }
+      return true;
+    };
   let start = 0;
   let indexOfLt;
   while ((indexOfLt = valueAsString.indexOf('<', start)) != -1) {
     if (matchPrefixIgnoreCasePastEnd('</script', valueAsString, indexOfLt) ||
-        matchPrefixIgnoreCasePastEnd('<!--', valueAsString, indexOfLt)) {
+      matchPrefixIgnoreCasePastEnd('<!--', valueAsString, indexOfLt)) {
       asserts.fail(
-          'Bad value `%s` for |filterHtmlScriptPhrasingData', [valueAsString]);
+        'Bad value `%s` for |filterHtmlScriptPhrasingData', [valueAsString]);
       return 'zSoyz';
     }
     start = indexOfLt + 1;
@@ -1824,7 +1828,7 @@ const $$changeNewlineToBr = function(value) {
  */
 const $$insertWordBreaks = function(value, maxCharsBetweenWordBreaks) {
   const result =
-      googFormat.insertWordBreaks(String(value), maxCharsBetweenWordBreaks);
+    googFormat.insertWordBreaks(String(value), maxCharsBetweenWordBreaks);
   if ($$isHtmlOrHtmlTemplate(value)) {
     return VERY_UNSAFE.ordainSanitizedHtml(result, getContentDir(value));
   }
@@ -1862,22 +1866,22 @@ const $$buildClassValue = function(...values) {
  */
 const $$buildStyleValue = function(...values) {
   return VERY_UNSAFE.ordainSanitizedCss(
-      values.filter((s) => s)
-          .map((s) => {
-            if (typeof s === 'string') {
-              const firstColonPos = s.indexOf(':');
-              if (firstColonPos != -1) {
-                const name = s.substr(0, firstColonPos);
-                if (name.match(/^\s*[\w-]+\s*$/)) {
-                  const value = s.substr(firstColonPos + 1);
-                  return name.trim() + ':' +
-                      $$filterCssValue(value.trim().replaceAll(/;$/g, ''));
-                }
-              }
+    values.filter((s) => s)
+      .map((s) => {
+        if (typeof s === 'string') {
+          const firstColonPos = s.indexOf(':');
+          if (firstColonPos != -1) {
+            const name = s.substr(0, firstColonPos);
+            if (name.match(/^\s*[\w-]+\s*$/)) {
+              const value = s.substr(firstColonPos + 1);
+              return name.trim() + ':' +
+                $$filterCssValue(value.trim().replaceAll(/;$/g, ''));
             }
-            return $$filterCssValue(s);
-          })
-          .join(';'));
+          }
+        }
+        return $$filterCssValue(s);
+      })
+      .join(';'));
 };
 
 
@@ -1891,12 +1895,12 @@ const $$buildStyleValue = function(...values) {
  */
 const $$buildAttr = function(attrName, ...values) {
   const joined = attrName === 'class' ? $$buildClassValue(...values) :
-                                        $$buildAttrValue(...values);
+    $$buildAttrValue(...values);
   if (!joined) {
     return VERY_UNSAFE.ordainSanitizedHtmlAttribute('');
   }
   return VERY_UNSAFE.ordainSanitizedHtmlAttribute(
-      `${attrName}="${$$escapeHtmlAttribute(joined)}"`);
+    `${attrName}="${$$escapeHtmlAttribute(joined)}"`);
 };
 
 /**
@@ -1939,7 +1943,7 @@ const $$concatCssValues = function(l, r) {
     asserts.assertInstanceof(r, SanitizedCss);
   }
   return VERY_UNSAFE.ordainSanitizedCss(
-      $$concatAttributeValues(l.getContent(), r.getContent(), ';'));
+    $$concatAttributeValues(l.getContent(), r.getContent(), ';'));
 };
 
 
@@ -1973,7 +1977,7 @@ const $$truncate = function(str, maxLen, doAddEllipsis) {
 
   // Make sure truncating at maxLen doesn't cut up a unicode surrogate pair.
   if ($$isHighSurrogate_(str.charCodeAt(maxLen - 1)) &&
-      $$isLowSurrogate_(str.charCodeAt(maxLen))) {
+    $$isLowSurrogate_(str.charCodeAt(maxLen))) {
     maxLen -= 1;
   }
 
@@ -2028,7 +2032,7 @@ const $$listContains = function(list, val) {
 const $$listIndexOf = function(list, val, startIndex = 0) {
   const clampedStartIndex = clampArrayStartIndex(list, startIndex);
   const indexInSublist =
-      googArray.findIndex(list.slice(clampedStartIndex), (el) => val === el);
+    googArray.findIndex(list.slice(clampedStartIndex), (el) => val === el);
   return indexInSublist === -1 ? -1 : indexInSublist + clampedStartIndex;
 };
 
@@ -2052,7 +2056,7 @@ const $$listReverse = function(list) {
  */
 const clampArrayStartIndex = function(arr, startIndex) {
   return Math.floor(
-      Math.max(0, startIndex >= 0 ? startIndex : arr.length + startIndex));
+    Math.max(0, startIndex >= 0 ? startIndex : arr.length + startIndex));
 };
 
 /**
@@ -2225,7 +2229,7 @@ const bidiFormatterCache_ = {};
  */
 const getBidiFormatterInstance_ = function(bidiGlobalDir) {
   return bidiFormatterCache_[bidiGlobalDir] ||
-      (bidiFormatterCache_[bidiGlobalDir] = new BidiFormatter(bidiGlobalDir));
+    (bidiFormatterCache_[bidiGlobalDir] = new BidiFormatter(bidiGlobalDir));
 };
 
 
@@ -2277,7 +2281,7 @@ const $$bidiDirAttr = function(bidiGlobalDir, text, isHtml) {
 
   const formatter = getBidiFormatterInstance_(bidiGlobalDir);
   return VERY_UNSAFE.ordainSanitizedHtmlAttribute(
-      formatter.knownDirAttr(contentDir));
+    formatter.knownDirAttr(contentDir));
 };
 
 /**
@@ -2382,6 +2386,10 @@ const $$bidiMarkAfter = function(bidiGlobalDir, text, isHtml) {
  * @param {?} text The string to be wrapped. Can be other types, but the value
  *     will be coerced to a string.
  * @return {string} The wrapped text.
+ * 
+ * justification 1: actual parameter 1 of SafeHtmlGoog.createSafeHtmlSecurityPrivateDoNotAccessOrElse does not match formal parameter; found   : (string|{toString: function(): string}); required: string
+ * justification 2: actual parameter 1 of htmlSafeByReview does not match formal parameter; found   : (TrustedHTML|string); required: string
+* @suppress {checkTypes} 
  */
 const $$bidiSpanWrap = function(bidiGlobalDir, text) {
   const formatter = getBidiFormatterInstance_(bidiGlobalDir);
@@ -2394,15 +2402,19 @@ const $$bidiSpanWrap = function(bidiGlobalDir, text) {
   // SanitizedContentOperator, but this does not mean that the input has to be
   // HTML SanitizedContent.
   const html = htmlSafeByReview(
-      String(text),
-      {justification: 'Soy |bidiSpanWrap is applied on an autoescaped text.'});
+    String(text),
+    {justification: 'Soy |bidiSpanWrap is applied on an autoescaped text.'});
   const dir = $$bidiTextDir(text, /** isHtml= */ true);
-  const wrappedHtml = formatter.spanWrapSafeHtmlWithKnownDir(dir, html);
+  const googHtml = SafeHtmlGoog.createSafeHtmlSecurityPrivateDoNotAccessOrElse(unwrapHtml(html));
+  const wrappedHtml = formatter.spanWrapSafeHtmlWithKnownDir(dir, googHtml);
 
   // Like other directives whose Java class implements SanitizedContentOperator,
   // |bidiSpanWrap is called after the escaping (if any) has already been done,
   // and thus there is no need for it to produce actual SanitizedContent.
-  return unwrapHtml(wrappedHtml).toString();
+  const safeWrappedHtml = htmlSafeByReview(
+    SafeHtmlGoog.unwrapTrustedHTML(wrappedHtml),
+    { justification: 'Converting goog.html.SafeHtml back to safevalues SafeHtml for unwrapHtml.'});
+  return unwrapHtml(safeWrappedHtml).toString();
 };
 
 
@@ -2468,12 +2480,12 @@ const $$bidiUnicodeWrap = function(bidiGlobalDir, text) {
  * @throws {!asserts.AssertionError} When the condition evaluates to false.
  */
 const assertParamType = function(
-    condition, paramName, param, paramKind, jsDocTypeStr) {
+  condition, paramName, param, paramKind, jsDocTypeStr) {
   if (asserts.ENABLE_ASSERTS && !condition) {
     if (goog.DEBUG) {
       asserts.fail(
-          'expected ' + paramKind + ' ' + paramName + ' of type ' +
-          jsDocTypeStr + ', but got ' + googDebug.runtimeType(param) + '.');
+        'expected ' + paramKind + ' ' + paramName + ' of type ' +
+        jsDocTypeStr + ', but got ' + googDebug.runtimeType(param) + '.');
     }
     asserts.fail('parameter type error. Enable DEBUG to see details.');
   }
@@ -2497,8 +2509,8 @@ const $$internalCallMarkerDoNotUse = {};
  */
 const $$areYouAnInternalCaller = (marker) => {
   asserts.assert(
-      marker === $$internalCallMarkerDoNotUse,
-      'found an incorrect call marker, was an internal function called from the top level?');
+    marker === $$internalCallMarkerDoNotUse,
+    'found an incorrect call marker, was an internal function called from the top level?');
 };
 
 // -----------------------------------------------------------------------------
@@ -2612,9 +2624,10 @@ const /** boolean */ SOY_CREATED_PROTOS_ARE_IMMUTABLE = false;
  * @return {?}
  */
 function $$emptyProto(/** function(new:Message,?Array<?>=)*/ ctor) {
-  if (SOY_CREATED_PROTOS_ARE_IMMUTABLE) {
-    return defaultImmutableInstance(ctor);
-  }
+  // NOTE: this is commented out because `defaultImmutableInstance()` is not open-sourced.
+  // if (SOY_CREATED_PROTOS_ARE_IMMUTABLE) {
+  //   return defaultImmutableInstance(ctor);
+  // }
   return new ctor();
 }
 
@@ -2624,9 +2637,10 @@ function $$emptyProto(/** function(new:Message,?Array<?>=)*/ ctor) {
  * @return {?}
  */
 function $$maybeMakeImmutableProto(/** !Message*/ message) {
-  if (SOY_CREATED_PROTOS_ARE_IMMUTABLE) {
-    return message.toImmutable();
-  }
+  // NOTE: this is commented out because `.toImmutable()` is not open-sourced.
+  // if (SOY_CREATED_PROTOS_ARE_IMMUTABLE) {
+  //   return message.toImmutable();
+  // }
   return message;
 }
 
@@ -2677,7 +2691,7 @@ function $$isCss(value) {
  */
 function $$isAttribute(value) {
   return isContentKind_(
-      value, SanitizedContentKind.ATTRIBUTES, SanitizedHtmlAttribute);
+    value, SanitizedContentKind.ATTRIBUTES, SanitizedHtmlAttribute);
 }
 
 /**
@@ -2694,8 +2708,8 @@ function $$isJS(value) {
  */
 function $$isTrustedResourceURI(value) {
   return isContentKind_(
-      value, SanitizedContentKind.TRUSTED_RESOURCE_URI,
-      SanitizedTrustedResourceUri);
+    value, SanitizedContentKind.TRUSTED_RESOURCE_URI,
+    SanitizedTrustedResourceUri);
 }
 
 /**
@@ -2704,7 +2718,7 @@ function $$isTrustedResourceURI(value) {
  */
 function $$isURI(value) {
   return isContentKind_(value, SanitizedContentKind.URI, SanitizedUri) ||
-      $$isTrustedResourceURI(value);
+    $$isTrustedResourceURI(value);
 }
 
 /**
@@ -3400,8 +3414,8 @@ const $$FILTER_FOR_FILTER_CSP_NONCE_VALUE_ = /^[a-zA-Z0-9+\/_-]+={0,2}$/;
 const $$escapeHtmlHelper = function(value) {
   const str = String(value);
   return str.replace(
-      $$MATCHER_FOR_ESCAPE_HTML_,
-      $$REPLACER_FOR_ESCAPE_HTML__AND__NORMALIZE_HTML__AND__ESCAPE_HTML_NOSPACE__AND__NORMALIZE_HTML_NOSPACE_);
+    $$MATCHER_FOR_ESCAPE_HTML_,
+    $$REPLACER_FOR_ESCAPE_HTML__AND__NORMALIZE_HTML__AND__ESCAPE_HTML_NOSPACE__AND__NORMALIZE_HTML_NOSPACE_);
 };
 
 /**
@@ -3412,8 +3426,8 @@ const $$escapeHtmlHelper = function(value) {
 const $$normalizeHtmlHelper = function(value) {
   const str = String(value);
   return str.replace(
-      $$MATCHER_FOR_NORMALIZE_HTML_,
-      $$REPLACER_FOR_ESCAPE_HTML__AND__NORMALIZE_HTML__AND__ESCAPE_HTML_NOSPACE__AND__NORMALIZE_HTML_NOSPACE_);
+    $$MATCHER_FOR_NORMALIZE_HTML_,
+    $$REPLACER_FOR_ESCAPE_HTML__AND__NORMALIZE_HTML__AND__ESCAPE_HTML_NOSPACE__AND__NORMALIZE_HTML_NOSPACE_);
 };
 
 /**
@@ -3424,8 +3438,8 @@ const $$normalizeHtmlHelper = function(value) {
 const $$escapeHtmlNospaceHelper = function(value) {
   const str = String(value);
   return str.replace(
-      $$MATCHER_FOR_ESCAPE_HTML_NOSPACE_,
-      $$REPLACER_FOR_ESCAPE_HTML__AND__NORMALIZE_HTML__AND__ESCAPE_HTML_NOSPACE__AND__NORMALIZE_HTML_NOSPACE_);
+    $$MATCHER_FOR_ESCAPE_HTML_NOSPACE_,
+    $$REPLACER_FOR_ESCAPE_HTML__AND__NORMALIZE_HTML__AND__ESCAPE_HTML_NOSPACE__AND__NORMALIZE_HTML_NOSPACE_);
 };
 
 /**
@@ -3436,8 +3450,8 @@ const $$escapeHtmlNospaceHelper = function(value) {
 const $$normalizeHtmlNospaceHelper = function(value) {
   const str = String(value);
   return str.replace(
-      $$MATCHER_FOR_NORMALIZE_HTML_NOSPACE_,
-      $$REPLACER_FOR_ESCAPE_HTML__AND__NORMALIZE_HTML__AND__ESCAPE_HTML_NOSPACE__AND__NORMALIZE_HTML_NOSPACE_);
+    $$MATCHER_FOR_NORMALIZE_HTML_NOSPACE_,
+    $$REPLACER_FOR_ESCAPE_HTML__AND__NORMALIZE_HTML__AND__ESCAPE_HTML_NOSPACE__AND__NORMALIZE_HTML_NOSPACE_);
 };
 
 /**
@@ -3448,8 +3462,8 @@ const $$normalizeHtmlNospaceHelper = function(value) {
 const $$escapeJsStringHelper = function(value) {
   const str = String(value);
   return str.replace(
-      $$MATCHER_FOR_ESCAPE_JS_STRING_,
-      $$REPLACER_FOR_ESCAPE_JS_STRING__AND__ESCAPE_JS_REGEX_);
+    $$MATCHER_FOR_ESCAPE_JS_STRING_,
+    $$REPLACER_FOR_ESCAPE_JS_STRING__AND__ESCAPE_JS_REGEX_);
 };
 
 /**
@@ -3460,8 +3474,8 @@ const $$escapeJsStringHelper = function(value) {
 const $$escapeJsRegexHelper = function(value) {
   const str = String(value);
   return str.replace(
-      $$MATCHER_FOR_ESCAPE_JS_REGEX_,
-      $$REPLACER_FOR_ESCAPE_JS_STRING__AND__ESCAPE_JS_REGEX_);
+    $$MATCHER_FOR_ESCAPE_JS_REGEX_,
+    $$REPLACER_FOR_ESCAPE_JS_STRING__AND__ESCAPE_JS_REGEX_);
 };
 
 /**
@@ -3472,8 +3486,8 @@ const $$escapeJsRegexHelper = function(value) {
 const $$escapeCssStringHelper = function(value) {
   const str = String(value);
   return str.replace(
-      $$MATCHER_FOR_ESCAPE_CSS_STRING_,
-      $$REPLACER_FOR_ESCAPE_CSS_STRING_);
+    $$MATCHER_FOR_ESCAPE_CSS_STRING_,
+    $$REPLACER_FOR_ESCAPE_CSS_STRING_);
 };
 
 /**
@@ -3484,8 +3498,8 @@ const $$escapeCssStringHelper = function(value) {
 const $$normalizeUriHelper = function(value) {
   const str = String(value);
   return str.replace(
-      $$MATCHER_FOR_NORMALIZE_URI__AND__FILTER_NORMALIZE_URI__AND__FILTER_NORMALIZE_MEDIA_URI_,
-      $$REPLACER_FOR_NORMALIZE_URI__AND__FILTER_NORMALIZE_URI__AND__FILTER_NORMALIZE_MEDIA_URI_);
+    $$MATCHER_FOR_NORMALIZE_URI__AND__FILTER_NORMALIZE_URI__AND__FILTER_NORMALIZE_MEDIA_URI_,
+    $$REPLACER_FOR_NORMALIZE_URI__AND__FILTER_NORMALIZE_URI__AND__FILTER_NORMALIZE_MEDIA_URI_);
 };
 
 /**
@@ -3500,8 +3514,8 @@ const $$filterNormalizeUriHelper = function(value) {
     return 'about:invalid#zSoyz';
   }
   return str.replace(
-      $$MATCHER_FOR_NORMALIZE_URI__AND__FILTER_NORMALIZE_URI__AND__FILTER_NORMALIZE_MEDIA_URI_,
-      $$REPLACER_FOR_NORMALIZE_URI__AND__FILTER_NORMALIZE_URI__AND__FILTER_NORMALIZE_MEDIA_URI_);
+    $$MATCHER_FOR_NORMALIZE_URI__AND__FILTER_NORMALIZE_URI__AND__FILTER_NORMALIZE_MEDIA_URI_,
+    $$REPLACER_FOR_NORMALIZE_URI__AND__FILTER_NORMALIZE_URI__AND__FILTER_NORMALIZE_MEDIA_URI_);
 };
 
 /**
@@ -3516,8 +3530,8 @@ const $$filterNormalizeMediaUriHelper = function(value) {
     return 'about:invalid#zSoyz';
   }
   return str.replace(
-      $$MATCHER_FOR_NORMALIZE_URI__AND__FILTER_NORMALIZE_URI__AND__FILTER_NORMALIZE_MEDIA_URI_,
-      $$REPLACER_FOR_NORMALIZE_URI__AND__FILTER_NORMALIZE_URI__AND__FILTER_NORMALIZE_MEDIA_URI_);
+    $$MATCHER_FOR_NORMALIZE_URI__AND__FILTER_NORMALIZE_URI__AND__FILTER_NORMALIZE_MEDIA_URI_,
+    $$REPLACER_FOR_NORMALIZE_URI__AND__FILTER_NORMALIZE_URI__AND__FILTER_NORMALIZE_MEDIA_URI_);
 };
 
 /**
