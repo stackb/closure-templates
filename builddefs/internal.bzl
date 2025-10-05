@@ -17,17 +17,15 @@ def gen_javacc(name, srcs, outs, visibility = None, compatible_with = None):
         ],
     )
 
-def java_individual_tests(deps, jvm_flags = [], **kwargs):
+def java_individual_tests(deps, jvm_flags = []):
     """Creates java_test targets for each *Test.java file in the calling package.
 
     Args:
       deps: a java_library containing the *Test.java files.
       jvm_flags: JVM flags to pass when running the test.
-      **kwargs: remainder of key value arguments.
     """
 
     test_files = native.glob(["*Test.java"])
-    tags = kwargs.pop("tags", [])
 
     test_package = native.package_name()[len("java/tests/"):].replace("/", ".")
 
@@ -38,5 +36,4 @@ def java_individual_tests(deps, jvm_flags = [], **kwargs):
             test_class = "%s.%s" % (test_package, test_name),
             runtime_deps = deps,
             jvm_flags = jvm_flags,
-            tags = tags,
         )
