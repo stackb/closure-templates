@@ -35,7 +35,7 @@ java_library(
     # https://docs.bazel.build/versions/master/be/java.html#java_library.resources
     # has more details. https://github.com/bazelbuild/bazel/issues/6353 would
     # help here.
-    # resource_strip_prefix = "java/tests",
+    resource_strip_prefix = "java/tests",
     resources = [":test_data"],
     deps = [
         "//java/src/com/google/template/soy",
@@ -48,8 +48,5 @@ java_library(
 )
 
 java_individual_tests(
-    tags = [
-        "manual",  # remove manual tag once resource_strip_prefix is fixed
-    ],
     deps = [":tests"],
 )

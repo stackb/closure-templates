@@ -30,7 +30,7 @@ java_library(
     # https://docs.bazel.build/versions/master/be/java.html#java_library.resources
     # has more details. https://github.com/bazelbuild/bazel/issues/6353 would
     # help here.
-    # resource_strip_prefix = "java/tests",
+    resource_strip_prefix = "java/tests",
     resources = glob(["*.soy"]),
     deps = [
         "//java/src/com/google/template/soy",
@@ -55,8 +55,5 @@ java_library(
 )
 
 java_individual_tests(
-    exclude = [
-        "SoySauceTest",  # FIXME(pcj): SoySauceTest.class.getResource("strict.soy") is null
-    ],
     deps = [":tests"],
 )

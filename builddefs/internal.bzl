@@ -17,13 +17,12 @@ def gen_javacc(name, srcs, outs, visibility = None, compatible_with = None):
         ],
     )
 
-def java_individual_tests(deps, jvm_flags = [], exclude = [], **kwargs):
+def java_individual_tests(deps, jvm_flags = [], **kwargs):
     """Creates java_test targets for each *Test.java file in the calling package.
 
     Args:
       deps: a java_library containing the *Test.java files.
       jvm_flags: JVM flags to pass when running the test.
-      exclude: a list of test_names to exclude.
       **kwargs: remainder of key value arguments.
     """
 
@@ -34,11 +33,10 @@ def java_individual_tests(deps, jvm_flags = [], exclude = [], **kwargs):
 
     for test_file in test_files:
         test_name = test_file[:-len(".java")]
-        if not test_name in exclude:
-            java_test(
-                name = test_name,
-                test_class = "%s.%s" % (test_package, test_name),
-                runtime_deps = deps,
-                jvm_flags = jvm_flags,
-                tags = tags,
-            )
+        java_test(
+            name = test_name,
+            test_class = "%s.%s" % (test_package, test_name),
+            runtime_deps = deps,
+            jvm_flags = jvm_flags,
+            tags = tags,
+        )
