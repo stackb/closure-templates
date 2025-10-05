@@ -1,19 +1,20 @@
 module(
     name = "com_google_closure_templates",
     version = "1.0.0",
+    compatibility_level = 1,
 )
 
 # -----------------------------------------------------------------
 # bazel deps
 # -----------------------------------------------------------------
 
-bazel_dep(name = "rules_java", version = "8.15.2")
+bazel_dep(name = "protobuf", version = "32.1", repo_name = "com_google_protobuf")
+bazel_dep(name = "rules_java", version = "8.16.1")
 bazel_dep(name = "rules_jvm_external", version = "6.8")
 bazel_dep(name = "rules_proto", version = "7.1.0")
-bazel_dep(name = "protobuf", version = "32.1", repo_name = "com_google_protobuf")
 
 # -----------------------------------------------------------------
-# jvm maven deps
+# jvm_import_external deps
 # -----------------------------------------------------------------
 
 jvm_import_external = use_repo_rule("@bazel_tools//tools/build_defs/repo:jvm.bzl", "jvm_import_external")
@@ -29,7 +30,6 @@ jvm_import_external(
     artifact_sha256 = "276ba82816fab66ff057e94a599c4bbdd3ab70700602b540ea17ecfe82a2986a",
     rule_load = """load("@rules_java//java:defs.bzl", "java_import")""",
     canonical_id = "com.google.auto.value:auto-value:1.10.2",
-    # exports = ["@com_google_auto_value_auto_value_annotations"],
     generated_rule_name = "processor",
     extra_build_file_content = """
 java_plugin(
@@ -92,7 +92,7 @@ jvm_import_external(
 )
 
 # -----------------------------------------------------------------
-# maven deps
+# @rules_jvm_external deps
 # -----------------------------------------------------------------
 
 maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
