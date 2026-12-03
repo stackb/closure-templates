@@ -325,6 +325,48 @@ java_library(
     ],
 )
 
+java_library(
+    name = "soy_formatter_lib",
+    srcs = [
+        "SoyFormatter.java",
+        "SoyFormatterOptions.java",
+    ],
+    deps = [
+        "//java/src/com/google/template/soy/soytree",
+        "//java/src/com/google/template/soy/soytree:soynode",
+        "//java/src/com/google/template/soy/soytree/defn",
+        "@com_google_auto_value_auto_value",
+        "@com_google_auto_value_auto_value_annotations//jar",
+        "@maven_closure_templates//:com_google_guava_guava",
+    ],
+)
+
+java_library(
+    name = "soy_formatter",
+    srcs = ["SoyFormatterMain.java"],
+    deps = [
+        ":soy",
+        ":soy_formatter_lib",
+        "//java/src/com/google/template/soy:impl",
+        "//java/src/com/google/template/soy/base",
+        "//java/src/com/google/template/soy/base/internal",
+        "//java/src/com/google/template/soy/conformance",
+        "//java/src/com/google/template/soy/css",
+        "//java/src/com/google/template/soy/error:error_reporter",
+        "//java/src/com/google/template/soy/passes",
+        "//java/src/com/google/template/soy/plugin/java:reflective",
+        "//java/src/com/google/template/soy/shared",
+        "//java/src/com/google/template/soy/shared:interfaces",
+        "//java/src/com/google/template/soy/shared/internal",
+        "//java/src/com/google/template/soy/soytree",
+        "//java/src/com/google/template/soy/types",
+        "@com_google_auto_value_auto_value",
+        "@com_google_auto_value_auto_value_annotations//jar",
+        "@maven_closure_templates//:args4j_args4j",
+        "@maven_closure_templates//:com_google_guava_guava",
+    ],
+)
+
 java_binary(
     name = "SoyConformanceChecker",
     main_class = "com.google.template.soy.SoyConformanceChecker",
@@ -386,4 +428,11 @@ java_binary(
     main_class = "com.google.template.soy.SoyToPySrcCompiler",
     visibility = ["//visibility:public"],
     runtime_deps = [":soy_to_py_src_compiler"],
+)
+
+java_binary(
+    name = "SoyFormatterMain",
+    main_class = "com.google.template.soy.SoyFormatterMain",
+    visibility = ["//visibility:public"],
+    runtime_deps = [":soy_formatter"],
 )
